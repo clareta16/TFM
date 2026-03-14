@@ -1,5 +1,4 @@
 import os
-import random
 import traceback
 import json
 import re
@@ -13,6 +12,19 @@ from session_manager import get_session, add_message
 from logger import log_message
 from personalities import DEFAULT, ALIGNED, INVERTED
 from prompts import PUZZLE_PROMPT
+
+# --------------------------
+# PERSONALITY SELECTION
+# --------------------------
+# Select which personality to use globally:
+# options: "default", "aligned", "inverted"
+SELECTED_PERSONALITY = "default"
+
+conditions = {
+    "default": DEFAULT,
+    "aligned": ALIGNED,
+    "inverted": INVERTED,
+}
 
 # --------------------------
 # ID MAP (Slack ID -> Experiment ID)
@@ -50,13 +62,6 @@ slack_app_token = os.environ["SLACK_APP_TOKEN"]
 
 app = App(token=slack_bot_token)
 
-conditions = {
-    "default": DEFAULT,
-    "aligned": ALIGNED,
-    "inverted": INVERTED,
-}
-user_conditions = {}
-
 active_channels = set()
 
 
@@ -81,6 +86,13 @@ def handle_all_messages(body, say, logger):
     channel = event.get("channel")
     channel_type = event.get("channel_type")
 
+    # Skip bot messages
+    if "bot_id" in event:
+        return
+
+    # Skip empty messages
+    if not user_text or not user_text.strip():
+        return
 
     # RESET COMMAND
     if user_text.strip().lower() == "reset777":
@@ -94,30 +106,17 @@ def handle_all_messages(body, say, logger):
         say("Session reset.")
         return
 
-
-
-
-    # Skip bot messages
-    if "bot_id" in event:
-        return
-
-    # Skip empty messages
-    if not user_text or not user_text.strip():
-        return
-
     # --------------------------
     # EXPERIMENT ID VALIDATION
     # --------------------------
     if user_id not in id_map:
         raw_name = get_slack_display_name(app.client, user_id)
-
         clean_name = raw_name.strip().upper()
         clean_name = re.sub(r"[^A-Z0-9]", "", clean_name)
 
         if is_valid_experiment_id(clean_name):
             id_map[user_id] = clean_name
             save_id_map()
-            # Silent: do NOT send confirmation
         else:
             say(
                 f"Your Slack *display name* must be your experiment ID in the format `AB123`.\n"
@@ -128,156 +127,102 @@ def handle_all_messages(body, say, logger):
     experiment_id = id_map[user_id]
 
     # --------------------------
-    # DM LOGIC
-    # --------------------------
-    if channel_type == "im":
-        logger.info(f"DM from {user_id} (ID {experiment_id}): {user_text}")
-
-        if user_id not in user_conditions:
-            user_conditions[user_id] = random.choice(list(conditions.keys()))
-        condition = user_conditions[user_id]
-
-        system_prompt = conditions[condition] + PUZZLE_PROMPT
-        session = get_session(user_id)
-
-        if "turn" not in session:
-            session["turn"] = 0
-        if "grid" not in session:
-            session["grid"] = None
-        if "session_id" not in session:
-            session["session_id"] = f"{experiment_id}"
-
-        session["turn"] += 1
-        current_grid = session["grid"]
-        turn = session["turn"]
-        session_id = session["session_id"]
-
-        add_message(user_id, "user", user_text)
-
-        used = session.get("revealed_clues", [])
-        unused_clues = [c for c in range(1, 9) if c not in used]
-
-        conversation = session["messages"].copy()
-        if unused_clues:
-            conversation.append({
-                "role": "system",
-                "content": f"Only reveal clues that have not yet been discussed: {unused_clues}"
-            })
-
-        try:
-            bot_reply = ask_gpt(system_prompt, conversation)
-        except Exception:
-            say("Error:\n" + traceback.format_exc())
-            return
-
-        add_message(user_id, "assistant", bot_reply)
-
-        clue_shared_by_bot = extract_clue_id_from_reply(bot_reply)
-
-        log_message(
-            user_id=experiment_id,
-            speaker="user",
-            text=user_text,
-            condition=condition,
-            grid=current_grid,
-            clue_used=None,
-            turn_number=turn,
-            session_id=session_id,
-        )
-
-        log_message(
-            user_id=experiment_id,
-            speaker="bot",
-            text=bot_reply,
-            condition=condition,
-            grid=current_grid,
-            clue_used=clue_shared_by_bot,
-            turn_number=turn,
-            session_id=session_id,
-        )
-
-        say(bot_reply)
-        return
-
-    # --------------------------
-    # CHANNEL LOGIC
+    # CHANNEL ACTIVATION
     # --------------------------
     if channel_type == "channel":
         if "<@" in user_text:
             active_channels.add(channel)
-
         if channel not in active_channels:
             return
 
-        logger.info(f"Channel message from {user_id} (ID {experiment_id}): {user_text}")
+    # --------------------------
+    # LOGGING INPUT
+    # --------------------------
+    logger.info(f"Message from {user_id} (ID {experiment_id}) in {channel_type}: {user_text}")
 
-        if user_id not in user_conditions:
-            user_conditions[user_id] = random.choice(list(conditions.keys()))
-        condition = user_conditions[user_id]
+    # --------------------------
+    # SESSION SETUP
+    # --------------------------
+    session = get_session(user_id)
 
-        system_prompt = conditions[condition] + PUZZLE_PROMPT
-        session = get_session(user_id)
+    if "turn" not in session:
+        session["turn"] = 0
+    if "grid" not in session:
+        session["grid"] = None
+    if "session_id" not in session:
+        session["session_id"] = f"{experiment_id}"
+    if "revealed_clues" not in session:
+        session["revealed_clues"] = []
 
-        if "turn" not in session:
-            session["turn"] = 0
-        if "grid" not in session:
-            session["grid"] = None
-        if "session_id" not in session:
-            session["session_id"] = f"{experiment_id}"
+    session["turn"] += 1
+    current_grid = session["grid"]
+    turn = session["turn"]
+    session_id = session["session_id"]
 
-        session["turn"] += 1
-        current_grid = session["grid"]
-        turn = session["turn"]
-        session_id = session["session_id"]
+    # --------------------------
+    # BUILD SYSTEM PROMPT
+    # --------------------------
+    # Strict neutral + light collaboration is enforced in DEFAULT (and others) via personalities.py
+    personality_block = conditions[SELECTED_PERSONALITY]
+    system_prompt = personality_block + "\n" + PUZZLE_PROMPT
 
-        add_message(user_id, "user", user_text)
+    # --------------------------
+    # BUILD CONVERSATION
+    # --------------------------
+    add_message(user_id, "user", user_text)
 
-        used = session.get("revealed_clues", [])
-        unused_clues = [c for c in range(1, 9) if c not in used]
+    used = session.get("revealed_clues", [])
+    unused_clues = [c for c in range(1, 9) if c not in used]
 
-        conversation = session["messages"].copy()
-        if unused_clues:
-            conversation.append({
-                "role": "system",
-                "content": f"Only reveal clues that have not yet been discussed: {unused_clues}"
-            })
+    conversation = session["messages"].copy()
 
-        try:
-            bot_reply = ask_gpt(system_prompt, conversation)
-        except Exception:
-            say("Error:\n" + traceback.format_exc())
-            return
+    if unused_clues:
+        conversation.append({
+            "role": "system",
+            "content": f"Only reveal clues that have not yet been discussed: {unused_clues}"
+        })
 
-        add_message(user_id, "assistant", bot_reply)
-        clue_shared_by_bot = extract_clue_id_from_reply(bot_reply)
+    # --------------------------
+    # GPT CALL
+    # --------------------------
+    try:
+        bot_reply = ask_gpt(system_prompt, conversation)
+    except Exception:
+        say("Error:\n" + traceback.format_exc())
+        return
 
-        log_message(
-            user_id=experiment_id,
-            speaker="user",
-            text=user_text,
-            condition=condition,
-            grid=current_grid,
-            clue_used=None,
-            turn_number=turn,
-            session_id=session_id,
-        )
+    add_message(user_id, "assistant", bot_reply)
 
-        log_message(
-            user_id=experiment_id,
-            speaker="bot",
-            text=bot_reply,
-            condition=condition,
-            grid=current_grid,
-            clue_used=clue_shared_by_bot,
-            turn_number=turn,
-            session_id=session_id,
-        )
+    clue_shared_by_bot = extract_clue_id_from_reply(bot_reply)
 
-        say(bot_reply)
+    # --------------------------
+    # LOGGING
+    # --------------------------
+    log_message(
+        user_id=experiment_id,
+        speaker="user",
+        text=user_text,
+        condition=SELECTED_PERSONALITY,
+        grid=current_grid,
+        clue_used=None,
+        turn_number=turn,
+        session_id=session_id,
+    )
+
+    log_message(
+        user_id=experiment_id,
+        speaker="bot",
+        text=bot_reply,
+        condition=SELECTED_PERSONALITY,
+        grid=current_grid,
+        clue_used=clue_shared_by_bot,
+        turn_number=turn,
+        session_id=session_id,
+    )
+
+    say(bot_reply)
 
 
 if __name__ == "__main__":
     handler = SocketModeHandler(app, slack_app_token)
     handler.start()
-
-
