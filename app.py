@@ -26,16 +26,21 @@ conditions = {
 }
 user_conditions = {}
 
+# Track which channels are “activated”
+active_channels = set()
+
 
 # --------------------------
 # ONE HANDLER FOR EVERYTHING
-# (just like your old working bot)
 # --------------------------
 @app.event("message")
 def handle_all_messages(body, say, logger):
+    print("🔥 EVENT RECEIVED:", body)
+
     event = body.get("event", {})
     user_text = event.get("text")
     user_id = event.get("user")
+    channel = event.get("channel")
     channel_type = event.get("channel_type")
 
     # Skip bot messages
@@ -47,12 +52,11 @@ def handle_all_messages(body, say, logger):
         return
 
     # --------------------------
-    # DM LOGIC (no mention needed)
+    # DM LOGIC (always respond)
     # --------------------------
     if channel_type == "im":
         logger.info(f"DM from {user_id}: {user_text}")
 
-        # Assign condition
         if user_id not in user_conditions:
             user_conditions[user_id] = random.choice(list(conditions.keys()))
         condition = user_conditions[user_id]
@@ -84,13 +88,19 @@ def handle_all_messages(body, say, logger):
         return
 
     # --------------------------
-    # CHANNEL LOGIC (must mention bot)
+    # CHANNEL LOGIC
     # --------------------------
     if channel_type == "channel":
-        if "<@" not in user_text:
-            return  # ignore non-mentions
 
-        logger.info(f"Channel mention from {user_id}: {user_text}")
+        # If user mentions the bot, activate the channel
+        if "<@" in user_text:
+            active_channels.add(channel)
+
+        # If channel not activated yet, ignore
+        if channel not in active_channels:
+            return
+
+        logger.info(f"Channel message from {user_id}: {user_text}")
 
         if user_id not in user_conditions:
             user_conditions[user_id] = random.choice(list(conditions.keys()))
@@ -125,4 +135,5 @@ def handle_all_messages(body, say, logger):
 if __name__ == "__main__":
     handler = SocketModeHandler(app, slack_app_token)
     handler.start()
+
 
