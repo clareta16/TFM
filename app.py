@@ -94,18 +94,6 @@ def handle_all_messages(body, say, logger):
     if not user_text or not user_text.strip():
         return
 
-    # RESET COMMAND
-    if user_text.strip().lower() == "reset777":
-        session = get_session(user_id)
-        session.clear()
-        session["messages"] = []
-        session["turn"] = 0
-        session["grid"] = None
-        session["session_id"] = id_map.get(user_id, "UNKNOWN")
-        session["revealed_clues"] = []
-        say("Session reset.")
-        return
-
     # --------------------------
     # EXPERIMENT ID VALIDATION
     # --------------------------

@@ -27,10 +27,11 @@ def ask_gpt(system_prompt, conversation, retries=2):
         try:
             messages = [{"role": "system", "content": system_prompt}] + conversation
             response = client.chat.completions.create(
-                model="gpt-4o-mini",  # fast + moderate reasoning
+                model="gpt-4o",  
                 messages=messages,
-                temperature=0.8,
-                top_p=0.9
+                temperature=0.4,
+                top_p=0.9,
+                frequency_penalty=0.5
             )
             return response.choices[0].message.content
         except Exception as e:
