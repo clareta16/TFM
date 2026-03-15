@@ -2,9 +2,7 @@
 import json
 from datetime import datetime
 import os
-import uuid
 
-# Create logs folder if it doesn't exist
 os.makedirs("logs", exist_ok=True)
 
 def log_message(
@@ -12,22 +10,78 @@ def log_message(
     speaker,
     text,
     condition,
-    grid=None,
-    clue_used=None,
+    session,
     turn_number=None,
     session_id=None
 ):
+    timestamp = datetime.now()
+
+    # Compute latency BEFORE updating last_timestamp
+    last_ts = session.get("last_timestamp")
+
+    if last_ts is None:
+        response_latency = None
+    else:
+        response_latency = (timestamp - last_ts).total_seconds()
+
+    # Update last_timestamp for next turn
+    session["last_timestamp"] = timestamp
+
+    # Structural metrics
+    word_count = len(text.split())
+    sentence_count = text.count(".") + text.count("!") + text.count("?")
+    question_count = text.count("?")
+    exclamation_count = text.count("!")
+
+    # Update last_timestamp for next turn
+    session["last_timestamp"] = timestamp
+
+    # Lowercase text once
+    t = text.lower()
+
+    # Count markers
+    explanatory_words = [
+        "because", "so ", "therefore", "thus",
+        "maybe", "might", "possibly", "could",
+        "must", "definitely", "should", "think", 
+        "thinking", "guess", "suppose", "since",
+        "assume", "indicate", "show", "conclude", 
+        "conclusion", "hypothesis", "idea", "suggest",
+        "suggestion", "indicate", "deduce", "deduction",
+        "infer", "inference", "otherwise", "based on",
+        "according to"
+    ]
+
+    team_words = [
+        "we ", "let's", "together", "agree",
+        "disagree", "okay", "sure", "team", "peer",
+        "partner", "collaborate", "cooperate", "help"
+        "goal", "mutual", "our"
+    ]
+
+    explanatory_count = sum(t.count(w) for w in explanatory_words)
+    team_count = sum(t.count(w) for w in team_words)
+
     log = {
-        "timestamp": datetime.now().isoformat(),
+        "timestamp": timestamp.isoformat(),
         "user_id": user_id,
         "session_id": session_id,
         "turn_number": turn_number,
         "speaker": speaker,
         "text": text,
         "condition": condition,
-        "grid": grid,
-        "clue_used": clue_used
+        "response_latency": response_latency,
+        "word_count": word_count,
+        "sentence_count": sentence_count,
+        "question_count": question_count,
+        "exclamation_count": exclamation_count,
+        "explanatory_count": explanatory_count,
+        "team_count": team_count
     }
 
+    # Write to file
     with open(f"logs/{user_id}.json", "a", encoding="utf-8") as f:
         f.write(json.dumps(log) + "\n")
+
+    return log
+

@@ -3,14 +3,12 @@
 import uuid
 
 # In‑memory session store
-# Structure:
 # sessions = {
 #     "U12345": {
 #         "session_id": "AB123",
 #         "turn": 3,
-#         "grid": {...},
 #         "messages": [...],
-#         "revealed_clues": [1, 3],
+#         "last_timestamp": datetime,
 #     }
 # }
 sessions = {}
@@ -23,11 +21,10 @@ def get_session(user_id):
     """
     if user_id not in sessions:
         sessions[user_id] = {
-            "session_id": str(uuid.uuid4()),   # overwritten later by experiment ID
+            "session_id": str(uuid.uuid4()),
             "turn": 0,
-            "grid": None,
             "messages": [],
-            "revealed_clues": []
+            "last_timestamp": None
         }
     return sessions[user_id]
 
@@ -35,7 +32,6 @@ def get_session(user_id):
 def save_session(user_id, session):
     """
     Saves the session back into the store.
-    (Useful if you ever replace the session dict.)
     """
     sessions[user_id] = session
 
@@ -47,23 +43,4 @@ def add_message(user_id, role, content):
     """
     session = get_session(user_id)
     session["messages"].append({"role": role, "content": content})
-    save_session(user_id, session)
-
-
-def update_grid(user_id, new_grid):
-    """
-    Updates the user's grid snapshot.
-    """
-    session = get_session(user_id)
-    session["grid"] = new_grid
-    save_session(user_id, session)
-
-
-def add_revealed_clue(user_id, clue_number):
-    """
-    Adds a clue to the list of revealed clues.
-    """
-    session = get_session(user_id)
-    if clue_number not in session["revealed_clues"]:
-        session["revealed_clues"].append(clue_number)
     save_session(user_id, session)

@@ -42,11 +42,17 @@ Example 1:
 Example 2:
 "This clue only matters if Key and Rabbit end up together. If that happens, Ring and Fish must be neighbors."
 
-NO guiding. Avoid phrases such as:
+NO guiding. Avoid phrases similar or identical to:
 "Let's consider"
 "Let's examine"
+"Feel free to share"
 "Would you like to"
 "Please share"
+"Good job"
+"Thanks for"
+"Let me walk you through"
+"You have to"
+"Great point"
 
 """
 

@@ -29,8 +29,8 @@ def ask_gpt(system_prompt, conversation, retries=2):
             response = client.chat.completions.create(
                 model="gpt-4o",  
                 messages=messages,
-                temperature=0.4,
-                top_p=0.9,
+                temperature=0.3,
+                top_p=0.8,
                 frequency_penalty=0.5
             )
             return response.choices[0].message.content
