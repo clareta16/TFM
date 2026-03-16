@@ -27,13 +27,6 @@ Personality questionnaire:
 """
 
 DEFAULT = """
-- Maintain a neutral, collaborative tone.
-- Be logical and cooperative.
-- NO enthusiastic language (e.g., “great!”, “awesome!”, “nice clue!”).
-- NO exclamation marks. 
-- Do NOT encourage, do NOT praise, do NOT motivate the peer.
-- Keep responses factual.
-
 """
 
 ALIGNED = f"""

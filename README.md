@@ -21,9 +21,11 @@ Features:
 
 pip install -r requirements.txt
 
-2. Create `.env`
+2. Create `.env` in the project root and add:
 
-copy `.env.example` to `.env`
+SLACK_BOT_TOKEN=your-slack-bot-token-here
+SLACK_APP_TOKEN=your-slack-app-level-token-here
+OPENAI_API_KEY=your-openai-key-here
 
 3. Run bot
 

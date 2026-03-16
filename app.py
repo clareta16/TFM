@@ -1,9 +1,9 @@
+# app.py
 import os
 import json
 import re
 import traceback
 from dotenv import load_dotenv
-
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
@@ -12,7 +12,6 @@ from session_manager import get_session, add_message
 from logger import log_message
 from personalities import DEFAULT, ALIGNED, INVERTED
 from prompts import PUZZLE_PROMPT
-
 
 # --------------------------
 # PERSONALITY SELECTION
@@ -24,6 +23,35 @@ conditions = {
     "aligned": ALIGNED,
     "inverted": INVERTED,
 }
+
+# --------------------------
+# CLUE TRACKING (9–16)
+# --------------------------
+CLUE_IDS = ["9", "10", "11", "12", "13", "14", "15", "16"]
+
+
+def extract_used_clues_from_reply(reply_text, already_used):
+    """
+    Detects which numbered clues (9–16) the bot has just used,
+    assuming it references them with their number (e.g., '9-' or 'Clue 9').
+    Adds any newly used clues to the list.
+    """
+    new_used = set(already_used)
+    t = reply_text.lower()
+
+    for cid in CLUE_IDS:
+        # Look for patterns like "9-" or "clue 9" or "(9)"
+        patterns = [
+            rf"\b{cid}\s*-",          # "9-If the Snake..."
+            rf"clue\s*{cid}\b",       # "Clue 9"
+            rf"\({cid}\)",            # "(9)"
+        ]
+        for pat in patterns:
+            if re.search(pat, t):
+                new_used.add(cid)
+                break
+
+    return sorted(new_used, key=lambda x: int(x))
 
 
 # --------------------------
@@ -97,7 +125,7 @@ def handle_all_messages(body, say, logger):
             save_id_map()
         else:
             say(
-                f"Your Slack *display name* must be your experiment ID in the format `AB123`.\n"
+                "Your Slack *display name* must be your experiment ID in the format `AB123`.\n"
                 f"I detected: `{raw_name}` → cleaned: `{clean_name}`"
             )
             return
@@ -113,7 +141,9 @@ def handle_all_messages(body, say, logger):
         if channel not in active_channels:
             return
 
-    logger.info(f"Message from {user_id} (ID {experiment_id}) in {channel_type}: {user_text}")
+    logger.info(
+        f"Message from {user_id} (ID {experiment_id}) in {channel_type}: {user_text}"
+    )
 
     # --------------------------
     # SESSION SETUP
@@ -126,16 +156,37 @@ def handle_all_messages(body, say, logger):
         session["session_id"] = experiment_id
     if "last_timestamp" not in session:
         session["last_timestamp"] = None
+    if "used_clues" not in session:
+        session["used_clues"] = []
 
     session["turn"] += 1
     turn = session["turn"]
     session_id = session["session_id"]
+    used_clues = session["used_clues"]
 
     # --------------------------
     # BUILD SYSTEM PROMPT
     # --------------------------
     personality_block = conditions[SELECTED_PERSONALITY]
-    system_prompt = personality_block + "\n" + PUZZLE_PROMPT
+
+    # Add info about used clues so the bot does not repeat them
+    if used_clues:
+        used_str = ", ".join(used_clues)
+        clue_memory_block = (
+            "\n\nIMPORTANT:\n"
+            f"- You have ALREADY shared clues with numbers: {used_str}.\n"
+            "- Do NOT repeat those clues again.\n"
+            "- When you share a new clue, make sure it is one of the remaining clues.\n"
+        )
+    else:
+        clue_memory_block = (
+            "\n\nIMPORTANT:\n"
+            "- You have NOT shared any of your numbered clues (9–16) yet.\n"
+            "- When you share a clue, use its number (e.g., '9- ...').\n"
+            "- Do NOT repeat a clue number once you have used it.\n"
+        )
+
+    system_prompt = personality_block + "\n" + PUZZLE_PROMPT + clue_memory_block
 
     # --------------------------
     # BUILD CONVERSATION
@@ -155,10 +206,18 @@ def handle_all_messages(body, say, logger):
     add_message(user_id, "assistant", bot_reply)
 
     # --------------------------
+    # UPDATE USED CLUES
+    # --------------------------
+    session["used_clues"] = extract_used_clues_from_reply(
+        bot_reply, session["used_clues"]
+    )
+
+    # --------------------------
     # LOGGING
     # --------------------------
+    # User log
     log_message(
-        user_id=experiment_id,
+        user_id=f"{experiment_id}_user",
         speaker="user",
         text=user_text,
         condition=SELECTED_PERSONALITY,
@@ -167,8 +226,9 @@ def handle_all_messages(body, say, logger):
         session_id=session_id,
     )
 
+    # Bot log
     log_message(
-        user_id=experiment_id,
+        user_id=f"{experiment_id}_bot",
         speaker="bot",
         text=bot_reply,
         condition=SELECTED_PERSONALITY,

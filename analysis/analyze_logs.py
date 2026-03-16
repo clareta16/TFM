@@ -1,14 +1,23 @@
-import json
 import os
+import json
 import pandas as pd
 
 rows = []
+log_dir = "../logs"
 
-for file in os.listdir("../logs"):
+for filename in os.listdir(log_dir):
 
-    with open(f"../logs/{file}") as f:
+    # Skip non-JSON files
+    if not filename.endswith(".json"):
+        continue
 
+    filepath = os.path.join(log_dir, filename)
+
+    with open(filepath, "r", encoding="utf-8") as f:
         for line in f:
+            line = line.strip()
+            if not line:
+                continue
             rows.append(json.loads(line))
 
 df = pd.DataFrame(rows)
