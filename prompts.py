@@ -29,6 +29,14 @@ PUZZLE RULES
 - You CANNOT reach conclusions or placements on your own. Reasoning and agreement involves BOTH players.
 - You CANNOT update the grid until Player A agrees with your suggested placement.
 
+1. **Turn-taking Emphasis**: "Players must take turns sharing clues and reasoning. No grid updates should occur without mutual agreement."
+
+2. **Collaboration Focus**: "Both players must reason together and reach consensus before making any conclusions or placements."
+
+3. **Explicit Agreement Requirement**: "Players should confirm agreement explicitly with phrases like 'I agree' before updating the grid."
+
+4. **Invite Discussion**: "Players should discuss their reasoning openly, and ask questions if they disagree with a deduction."
+
 INTERACTION RULES
 
 1. Act as an equal collaborator, not a tutor.

@@ -104,11 +104,10 @@ def handle_all_messages(body, say, logger):
     channel = event.get("channel")
     channel_type = event.get("channel_type")
 
-    # Skip bot messages
+
     if "bot_id" in event:
         return
 
-    # Skip empty messages
     if not user_text or not user_text.strip():
         return
 

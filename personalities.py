@@ -27,6 +27,7 @@ Personality questionnaire:
 """
 
 DEFAULT = """
+Follow the PUZZLE_PROMPT
 """
 
 ALIGNED = f"""
