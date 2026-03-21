@@ -6,20 +6,23 @@ rows = []
 log_dir = "../logs"
 
 for filename in os.listdir(log_dir):
-
-    # Skip non-JSON files
     if not filename.endswith(".json"):
         continue
 
     filepath = os.path.join(log_dir, filename)
 
     with open(filepath, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            rows.append(json.loads(line))
+        try:
+            data = json.load(f)
+        except:
+            continue
+
+        for entry in data:
+            if "speaker" in entry:
+                rows.append(entry)
 
 df = pd.DataFrame(rows)
 
-print(df.groupby("condition").size())
+summary = df.groupby("condition").size().reset_index(name="count")
+print(summary)
+

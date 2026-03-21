@@ -60,15 +60,12 @@ Your private clues are:
 PUZZLE_PROMPT = """ 
 
 Puzzle Data:
-- Grid:
-{INITIAL_GRID}
+- Grid: {INITIAL_GRID}
 - Colors: {COLORS}
 - Items: {ITEMS}
 - Animals: {ANIMALS}
 
-Instructions:
-{INSTRUCTIONS}
-Clues:
-{CLUES}
+Instructions: {INSTRUCTIONS}
+Clues: {CLUES}
 
 """

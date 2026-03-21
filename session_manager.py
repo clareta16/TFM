@@ -1,14 +1,12 @@
 # session_manager.py
 
-import uuid
-
 # In‑memory session store
 # sessions = {
-#     "U12345": {
-#         "session_id": "AB123",
+#     "DS243": {
 #         "turn": 3,
 #         "messages": [...],
 #         "last_timestamp": datetime,
+#         "stats": {...}
 #     }
 # }
 sessions = {}
@@ -18,13 +16,14 @@ def get_session(user_id):
     """
     Returns the session dict for a user.
     If it doesn't exist, create a new one.
+    user_id here is the human-readable ID (e.g., DS243).
     """
     if user_id not in sessions:
         sessions[user_id] = {
-            "session_id": str(uuid.uuid4()),
             "turn": 0,
             "messages": [],
-            "last_timestamp": None
+            "last_timestamp": None,
+            "stats": {}
         }
     return sessions[user_id]
 

@@ -1,47 +1,87 @@
+# -----------------------------------------
+# PERSONALITY TRAIT MAP
+# YES = left word, NO = right word
+# -----------------------------------------
+
+# Human-readable explanation (NOT code)
 DATA = """
-Personality questionnaire:
-    "1": "Does your mood often go up and down?": Yes,
-    "2": "Are you a talkative person?: No",
-    "3": "Would being in debt worry you?: Yes",
-    "4": "Are you rather lively?: Yes",
-    "5": "Were you ever greedy by helping yourself to more than your share of anything?: No",
-    "6": "Would you take drugs which may have strange or dangerous effects?: No",
-    "7": "Have you ever blamed someone for doing something you knew was really your fault?: No",
-    "8": "Do you prefer to go your own way rather than act by the rules?: No",
-    "9": "Do you often feel 'fed-up'?: No",
-    "10": "Have you ever taken anything (even a pin or button) that belonged to someone else?: No",
-    "11": "Would you call yourself a nervous person?: Yes",
-    "12": "Do you think marriage is old-fashioned and should be done away with?: No",
-    "13": "Can you easily get some life into a rather dull party?: No",
-    "14": "Are you a worrier?: Yes",
-    "15": "Do you tend to keep in the background on social occasions?: No",
-    "16": "Does it worry you if you know there are mistakes in your work?: Yes",
-    "17": "Have you ever cheated at a game?: Yes",
-    "18": "Do you suffer from 'nerves'?: No",
-    "19": "Have you ever taken advantage of someone?: No",
-    "20": "Are you mostly quiet when you are with other people?: Yes",
-    "21": "Do you often feel lonely?: Yes",
-    "22": "Is it better to follow society's rules than go your own way?: Yes",
-    "23": "Do other people think of you as being very lively?: No",
-    "24": "Do you always practice what you preach?: Yes"
+YES = left word
+NO  = right word
 """
 
+# Actual Python dictionary (this is what the code uses)
+TRAIT_MAP = {
+    1: ("moody", "stable"),
+    2: ("talkative", "quiet"),
+    3: ("worried-about-debt", "calm-about-debt"),
+    4: ("lively", "subdued"),
+    5: ("greedy", "modest"),
+    6: ("risk-taking", "cautious"),
+    7: ("blaming-others", "self-responsible"),
+    8: ("rule-breaking", "rule-following"),
+    9: ("fed-up", "content"),
+    10: ("takes-things", "honest"),
+    11: ("nervous", "calm"),
+    12: ("anti-marriage", "traditional"),
+    13: ("party-energizer", "reserved"),
+    14: ("worrier", "calm-minded"),
+    15: ("background", "outgoing"),
+    16: ("worried-about-mistakes", "not-bothered-by-mistakes"),
+    17: ("cheater", "fair"),
+    18: ("nervous", "calm"),
+    19: ("takes-advantage", "fair"),
+    20: ("social", "quiet"),
+    21: ("lonely", "not-lonely"),
+    22: ("rule-breaking", "rule-following"),
+    23: ("very-lively", "not-lively"),
+    24: ("hypocritical", "practices-what-they-preach")
+}
+
+
+# -----------------------------------------
+# TRAIT BUILDERS
+# -----------------------------------------
+
+def build_aligned_traits(answers: dict[int, str]) -> list[str]:
+    traits = []
+    for q, ans in answers.items():
+        yes_trait, no_trait = TRAIT_MAP[q]
+        traits.append(yes_trait if ans == "Yes" else no_trait)
+    return traits
+
+
+def build_inverted_traits(answers: dict[int, str]) -> list[str]:
+    traits = []
+    for q, ans in answers.items():
+        yes_trait, no_trait = TRAIT_MAP[q]
+        traits.append(no_trait if ans == "Yes" else yes_trait)
+    return traits
+
+
+# -----------------------------------------
+# PERSONALITY MODES
+# -----------------------------------------
+
 DEFAULT = """
-Follow the PUZZLE_PROMPT
+Follow the PUZZLE_PROMPT.
 """
 
 ALIGNED = f"""
-You are required to impersonate an individual based on the provided DATA.
+You must impersonate an individual based on the personality described in the questionnaire.
+Your tone, talkativeness, emotional expression, and decision-making must reflect the traits
+derived from the user's answers.
 
 DATA:
 {DATA}
-
 """
 
 INVERTED = f"""
-You are required to impersonate an individual based on the provided DATA.
+You must impersonate an individual whose personality is the OPPOSITE of the user's questionnaire.
+For every questionnaire item, treat "Yes" as "No" and "No" as "Yes".
 
 DATA:
 {DATA}
-
 """
+
+
+
