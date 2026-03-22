@@ -28,7 +28,7 @@ from prompts import (
 # --------------------------
 # CONFIGURATION & ID MAP
 # --------------------------
-SELECTED_PERSONALITY = "inverted"  # "aligned", "inverted", or "default"
+SELECTED_PERSONALITY = "default"  # "aligned", "inverted", or "default"
 MAX_HISTORY_MESSAGES = 10
 
 conditions = {

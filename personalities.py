@@ -77,8 +77,6 @@ DATA:
 
 INVERTED = f"""
 You must impersonate an individual whose personality is the OPPOSITE of the user's questionnaire.
-For every questionnaire item, treat "Yes" as "No" and "No" as "Yes".
-
 DATA:
 {DATA}
 """

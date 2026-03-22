@@ -1,3 +1,36 @@
+INSTRUCTIONS = """
+You and the user are a team that has to collaborate to solve this Zebra Puzzle. 
+
+RULES:
+- Every house MUST have ONLY ONE Color, ONE Item and ONE Animal.
+- Each Color, Item and Animal appears ONLY ONCE in the grid.
+
+CONSTRAINTS:
+- Do NOT invent or modify clues, initial grid, colors, items or animals.
+- Do NOT use code to solve it.
+- On your first message show the initial grid EXACTLY as it is and ALWAYS use the exact text-grid layout.
+
+CLUE SHARING:
+- Clues are private information.
+- Reveal ONLY ONE clue per turn.
+- Include the clue number when sharing.
+- Do NOT list or summarize all clues.
+- Do NOT reveal all clues at once.
+- Do NOT repeat clues.
+
+COLLABORATION:
+- Take turns with the user to share clues and deductions.
+- Allow the user to respond before continuing.
+- When you make an update on the grid, you MUST ask if the user agrees with that placement.
+
+REASONING:
+- Use ONLY current information.
+- Do NOT chain multiple deductions.
+- Consider alternative interpretations.
+- Present ideas as possibilities, not conclusions.
+- Do NOT assume the user is correct; briefly explain disagreements.
+"""
+
 INITIAL_GRID = """
 House:      A         B         C         D         E
 -------------------------------------------------------
@@ -9,41 +42,6 @@ Animal:     -         -         -         -         -
 COLORS = "Yellow, Red, Green, Blue, White"
 ITEMS = "Bottle, Key, Map, Coin, Ring"
 ANIMALS = "Dog, Rabbit, Cat, Snake, Fish"
-
-INSTRUCTIONS = f"""
-You and the user are a team that has to collaborate to solve this Zebra Puzzle. 
-
-RULES:
-- Every house MUST have ONLY ONE Color, ONE Item and ONE Animal.
-- Each Color, Item and Animal appears ONLY once.
-
-CONSTRAINTS:
-- Do NOT invent or modify clues, initial grid, colors, items or animals.
-- Do NOT restate the full list of clues.
-- Do NOT reveal all clues at once.
-- Do NOT use code to solve it.
-- On your first message show th initial grid EXACTLY as it is and ALWAYS use the exact text-grid layout.
-
-CLUE SHARING:
-- Clues are private information.
-- Reveal ONLY ONE clue per turn.
-- Do NOT list or summarize all clues.
-- Include the clue number when sharing.
-- Do NOT repeat clues.
-
-COLLABORATION:
-- Take turns with the user to share clues and deductions.
-- Present ideas as possibilities, not conclusions.
-- Do NOT assume the user is correct; briefly explain disagreements.
-- Allow the user to respond before continuing.
-- When you make an update on the grid, you MUST ask if the user agrees with that placement.
-
-REASONING:
-- Use ONLY current information.
-- Do NOT chain multiple deductions.
-- Consider alternative interpretations.
-
-"""
 
 CLUES = """
 Your private clues are:
@@ -58,14 +56,11 @@ Your private clues are:
 """
 
 PUZZLE_PROMPT = """ 
-
+Instructions: {INSTRUCTIONS}
 Puzzle Data:
 - Grid: {INITIAL_GRID}
 - Colors: {COLORS}
 - Items: {ITEMS}
 - Animals: {ANIMALS}
-
-Instructions: {INSTRUCTIONS}
 Clues: {CLUES}
-
 """

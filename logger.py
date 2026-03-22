@@ -11,9 +11,19 @@ active_sessions = {}  # {session_id: stats_dict}
 
 
 def remove_grid(text):
-    """Removes the grid to clean text for character/word metrics."""
+    """Remove the grid and all newline characters for clean metrics."""
+    # Remove the grid block
     grid_pattern = r"House:.*?Animal:.*?(?=\n\n|\Z)"
-    return re.sub(grid_pattern, "", text, flags=re.DOTALL).strip()
+    cleaned = re.sub(grid_pattern, "", text, flags=re.DOTALL)
+
+    # Replace all newline characters with a single space
+    cleaned = cleaned.replace("\n", " ")
+
+    # Collapse multiple spaces into one
+    cleaned = re.sub(r"\s+", " ", cleaned)
+
+    return cleaned.strip()
+
 
 
 def analyze_linguistics(text):
