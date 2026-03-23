@@ -10,15 +10,8 @@ from gpt_client import ask_gpt
 from session_manager import get_session, add_message
 from logger import log_message
 
-# personalities.py now contains EVERYTHING:
-# - TRAIT_MAP
-# - build_aligned_traits
-# - build_inverted_traits
-# - DEFAULT / ALIGNED / INVERTED
-from personalities import (
-    DEFAULT, ALIGNED, INVERTED,
-    build_aligned_traits, build_inverted_traits
-)
+# personalities.py now contains DEFAULT / ALIGNED / INVERTED
+from personalities import DEFAULT, ALIGNED, INVERTED
 
 from prompts import (
     PUZZLE_PROMPT, INSTRUCTIONS,
@@ -28,7 +21,7 @@ from prompts import (
 # --------------------------
 # CONFIGURATION & ID MAP
 # --------------------------
-SELECTED_PERSONALITY = "default"  # "aligned", "inverted", or "default"
+SELECTED_PERSONALITY = "aligned"  # "aligned", "inverted", or "default"
 MAX_HISTORY_MESSAGES = 10
 
 conditions = {
@@ -62,16 +55,6 @@ def extract_used_clues_from_reply(reply_text, already_used):
     return sorted(new_used, key=lambda x: int(x))
 
 
-def load_answers_for_participant(experiment_id):
-    """Loads answers/participantID.json and converts keys to int."""
-    path = os.path.join("answers", f"{experiment_id}.json")
-    if not os.path.exists(path):
-        return None
-    with open(path, "r") as f:
-        raw = json.load(f)
-    return {int(k): v for k, v in raw.items()}
-
-
 # --------------------------
 # ENV + SLACK APP
 # --------------------------
@@ -102,34 +85,6 @@ def handle_all_messages(body, say, logger):
         session["turn"] = 0
 
     # -----------------------------------------
-    # LOAD PRE-RECORDED QUESTIONNAIRE ANSWERS
-    # -----------------------------------------
-    if "answers" not in session:
-        answers = load_answers_for_participant(experiment_id)
-        if answers is None:
-            session["answers"] = {}
-            session["personality_profile"] = ""
-        else:
-            session["answers"] = answers
-
-    # -----------------------------------------
-    # BUILD PERSONALITY TRAITS (IF ANSWERS PRESENT)
-    # -----------------------------------------
-    if session["answers"]:
-        answers = session["answers"]
-
-        if SELECTED_PERSONALITY == "aligned":
-            traits = build_aligned_traits(answers)
-        elif SELECTED_PERSONALITY == "inverted":
-            traits = build_inverted_traits(answers)
-        else:
-            traits = []
-
-        session["personality_profile"] = ", ".join(traits)
-    else:
-        session["personality_profile"] = ""
-
-    # -----------------------------------------
     # BUILD SYSTEM PROMPT
     # -----------------------------------------
     try:
@@ -153,14 +108,9 @@ def handle_all_messages(body, say, logger):
         + ". Do not repeat."
     )
 
-    personality_text = session.get("personality_profile", "")
-
+    # NEW SYSTEM PROMPT (correct)
     system_prompt = f"""
-You must ALWAYS speak, think, and behave according to these personality traits:
-
-{personality_text}
-
-These traits override all other instructions.
+{conditions[SELECTED_PERSONALITY]}
 
 Now apply this personality to the puzzle:
 
@@ -223,3 +173,4 @@ Now apply this personality to the puzzle:
 
 if __name__ == "__main__":
     SocketModeHandler(app, os.environ["SLACK_APP_TOKEN"]).start()
+
